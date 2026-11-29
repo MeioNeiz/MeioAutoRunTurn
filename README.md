@@ -2,7 +2,7 @@
 
 Steer with your strafe keys while autorunning: A and D turn you instead of sidestepping.
 
-For WoW Forever.
+For WoW Forever. Does one job: steering while you autorun.
 
 ![Mockup, not a game screenshot: seen from above, autorunning with A held. Without Meio Auto
 Run Turn you drift diagonally forward and left, off course; with it you curve left and keep
@@ -19,7 +19,7 @@ run without the mouse. Stop autorunning and they strafe again.
 - Strafes as normal in combat: keys switch back when a fight starts
 - Uses your own key bindings, nothing is rebound for good
 
-No settings, no slash commands.
+No settings, no slash commands. New extras start off.
 
 ## Install
 
