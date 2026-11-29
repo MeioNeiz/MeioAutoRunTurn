@@ -19,7 +19,7 @@ run without the mouse. Stop autorunning and they strafe again.
 - Strafes as normal in combat: keys switch back when a fight starts
 - Uses your own key bindings, nothing is rebound for good
 
-No settings, no slash commands. New extras start off.
+No settings, no slash commands.
 
 ## Install
 
