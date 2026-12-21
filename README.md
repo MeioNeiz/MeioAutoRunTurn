@@ -19,7 +19,12 @@ run without the mouse. Stop autorunning and they strafe again.
 - Strafes as normal in combat: keys switch back when a fight starts
 - Uses your own key bindings, nothing is rebound for good
 
-No settings, no slash commands.
+New, off by default: a stuck alert, a sound and a line on screen when autorun has run you into
+something. Not in combat or dungeons.
+
+- `/meioautorun stuck on|off`: the stuck alert
+- `/meioautorun settings`: the Settings panel (Esc > Options > AddOns > MeioAutorun)
+- `/meioautorun help`
 
 ## Install
 

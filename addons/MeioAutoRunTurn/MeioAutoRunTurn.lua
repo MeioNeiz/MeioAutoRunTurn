@@ -44,9 +44,49 @@ local function Apply()
   end
 end
 
+-- Stuck alert (off by default): running into a wall fires no event and speed stays up, so
+-- compare positions. Position is nil in instances and can't be read in a fight: no alert there.
+local STUCK_SECONDS, MOVED_YARDS = 1.5, 1
+local db
+local ticker, anchorX, anchorY, anchorAt, alerted
+
+local function Position()
+  if InCombatLockdown() or IsFalling() then return end
+  local x, y = UnitPosition("player")
+  if issecretvalue(x) or issecretvalue(y) or not x then return end
+  return x, y
+end
+
+local function CheckStuck()
+  local x, y = Position()
+  if not x then
+    anchorX = nil
+    return
+  end
+  if not anchorX or (x - anchorX) ^ 2 + (y - anchorY) ^ 2 >= MOVED_YARDS ^ 2 then
+    anchorX, anchorY, anchorAt, alerted = x, y, GetTime(), false
+  elseif not alerted and GetTime() - anchorAt >= STUCK_SECONDS then
+    alerted = true
+    PlaySound(SOUNDKIT.RAID_WARNING, "Master")
+    UIErrorsFrame:AddMessage("Autorun: you're stuck", 1, 0.82, 0)
+  end
+end
+
+local function WatchStuck()
+  local want = autorun and db and db.stuck
+  if want and not ticker then
+    anchorX = nil
+    ticker = C_Timer.NewTicker(0.25, CheckStuck)
+  elseif ticker and not want then
+    ticker:Cancel()
+    ticker = nil
+  end
+end
+
 local function Set(on)
   autorun = on
   Apply()
+  WatchStuck()
 end
 
 -- Autorun asked for while rooted, or a state we missed (both mouse buttons): not moving.
@@ -87,5 +127,68 @@ owner:SetScript("OnEvent", function(_, event)
     Set(false)
   end
 end)
+
+------------------------------------------------------------------------------ options
+local NAME = "MeioAutorun"
+local SLASH = "/meioautorun"
+local category, stuckSetting
+
+local function Print(msg) print("|cffb090ff" .. NAME .. ":|r " .. msg) end
+local function Cmd(text) return "|cffffd100" .. SLASH .. " " .. text .. "|r" end
+local function OnOff(on) return on and "|cff80ff80on|r" or "|cffff8080off|r" end
+
+local function Help()
+  Print("your strafe keys and Left/Right arrows turn you while you autorun")
+  print("  " .. Cmd("stuck on||off") .. " - a sound when autorun runs you into something (now "
+    .. OnOff(db.stuck) .. ")")
+  print("  " .. Cmd("settings") .. " - open the Settings panel")
+  print("  " .. Cmd("help") .. " - this list")
+  print("  Settings: Esc > Options > AddOns > " .. NAME .. " (" .. Cmd("settings") .. ")")
+end
+
+local function RegisterSettings()
+  if not (Settings and Settings.RegisterVerticalLayoutCategory) then return end
+  local c = Settings.RegisterVerticalLayoutCategory(NAME)
+  stuckSetting = Settings.RegisterAddOnSetting(c, "MEIOAUTORUN_STUCK", "stuck", db,
+    Settings.VarType.Boolean, "Stuck alert", false)
+  stuckSetting:SetValueChangedCallback(WatchStuck)
+  Settings.CreateCheckbox(c, stuckSetting, "A sound and a line on screen when you autorun but"
+    .. " haven't moved for a second and a half. Not in combat or in dungeons, where the game"
+    .. " doesn't say where you are. " .. SLASH .. " stuck on||off does the same.")
+  Settings.RegisterAddOnCategory(c)
+  category = c
+end
+
+local login = CreateFrame("Frame")
+login:RegisterEvent("PLAYER_LOGIN")
+login:SetScript("OnEvent", function()
+  MeioAutorunDB = MeioAutorunDB or {}
+  db = MeioAutorunDB
+  if db.stuck == nil then db.stuck = false end
+  local ok, err = pcall(RegisterSettings)
+  if not ok then geterrorhandler()(err) end
+  WatchStuck()
+end)
+
+SLASH_MEIOAUTORUN1 = SLASH
+SlashCmdList.MEIOAUTORUN = function(msg)
+  local word, arg = strtrim(msg or ""):lower():match("^(%S*)%s*(.-)$")
+  if word == "stuck" and (arg == "on" or arg == "off") then
+    if stuckSetting then
+      stuckSetting:SetValue(arg == "on")
+    else
+      db.stuck = arg == "on"
+      WatchStuck()
+    end
+    Print("stuck alert " .. OnOff(db.stuck))
+  elseif word == "settings" or word == "options" then
+    if category then Settings.OpenToCategory(category:GetID()) else Help() end
+  else
+    if word ~= "" and word ~= "help" and word ~= "?" then
+      Print(('unknown command "%s"'):format(word))
+    end
+    Help()
+  end
+end
 
 MeioAutoRunTurn = { IsAutoRunning = function() return autorun end }
